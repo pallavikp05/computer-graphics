@@ -62,7 +62,6 @@ class SkyFlight:
         self.speed = 1.0
         self.elapsed = 0.0
         self.plane_x = -130.0
-        self.propeller_angle = 0.0
         random.seed(18)
         self.stars = [(random.randrange(25, WIDTH-25), random.randrange(25, 390), random.choice((1, 1, 2))) for _ in range(72)]
         self.clouds = [Cloud(x, y, s, v, a) for x, y, s, v, a in (
@@ -127,30 +126,26 @@ class SkyFlight:
     def draw_airplane(self) -> None:
         # Aircraft is drawn in local coordinates, then rotated as one sprite.
         sprite = pygame.Surface((300, 180), pygame.SRCALPHA)
-        # Tailplane and vertical stabilizer
-        pygame.draw.polygon(sprite, (200, 58, 63), [(54, 91), (17, 53), (68, 77), (91, 88)])
-        pygame.draw.polygon(sprite, (189, 44, 55), [(60, 87), (30, 45), (74, 74), (94, 88)])
-        # Main wings with a subtle shaded lower edge
-        pygame.draw.polygon(sprite, (27, 91, 155), [(124, 80), (83, 16), (119, 22), (190, 79), (204, 90)])
-        pygame.draw.polygon(sprite, (20, 72, 130), [(128, 91), (89, 151), (126, 143), (191, 96), (202, 88)])
-        # Fuselage, nose points right
-        pygame.draw.polygon(sprite, (244, 248, 246), [(28, 87), (76, 77), (167, 77), (232, 82), (262, 90), (232, 98), (162, 101), (75, 98), (32, 94)])
-        pygame.draw.polygon(sprite, (210, 224, 234), [(75, 96), (162, 98), (232, 95), (247, 91), (231, 99), (162, 104), (75, 101)])
-        # Cockpit and cabin windows
-        pygame.draw.polygon(sprite, (30, 99, 145), [(198, 80), (221, 82), (237, 88), (200, 88)])
-        for x in (146, 163, 180):
-            pygame.draw.rect(sprite, (80, 154, 190), (x, 83, 10, 7), border_radius=3)
-        # Red stripe and engine nacelles
-        pygame.draw.polygon(sprite, (217, 60, 61), [(80, 94), (167, 94), (225, 91), (218, 95), (164, 98), (82, 98)])
-        pygame.draw.ellipse(sprite, (196, 211, 219), (114, 115, 58, 15))
-        pygame.draw.ellipse(sprite, (112, 137, 151), (112, 119, 61, 8))
-        # Rotating propeller at nose.
-        cx, cy = 264, 90
-        a = math.radians(self.propeller_angle)
-        for extra in (0, math.pi):
-            ex, ey = math.cos(a+extra), math.sin(a+extra)
-            pygame.draw.line(sprite, (36, 50, 67), (cx-ex*25, cy-ey*25), (cx+ex*25, cy+ey*25), 4)
-        pygame.draw.circle(sprite, (220, 68, 57), (cx, cy), 6)
+        # Fixed wings sit behind the fuselage; their short span in this side view
+        # reads as airplane wings instead of a tall rotor or helicopter blade.
+        pygame.draw.polygon(sprite, (24, 83, 139), [(112, 84), (141, 48), (177, 50), (198, 85), (187, 92)])
+        pygame.draw.polygon(sprite, (18, 66, 117), [(122, 97), (153, 130), (184, 128), (200, 96), (187, 90)])
+        # Tailplane and upright tail fin.
+        pygame.draw.polygon(sprite, (190, 48, 57), [(48, 86), (15, 72), (23, 91), (56, 98)])
+        pygame.draw.polygon(sprite, (205, 55, 62), [(52, 88), (46, 55), (68, 68), (78, 88)])
+        # Long, tapered fuselage with a rounded nose facing right.
+        pygame.draw.polygon(sprite, (239, 245, 244), [(30, 88), (67, 80), (150, 79), (211, 82), (243, 88), (252, 93), (243, 98), (207, 103), (145, 105), (67, 101), (31, 96)])
+        pygame.draw.polygon(sprite, (196, 213, 224), [(67, 98), (145, 101), (207, 99), (239, 94), (232, 100), (203, 105), (143, 108), (67, 103)])
+        # Windscreen, passenger windows and a simple fuselage stripe.
+        pygame.draw.polygon(sprite, (34, 106, 151), [(204, 83), (224, 85), (239, 90), (207, 91)])
+        for x in (132, 149, 166, 183):
+            pygame.draw.rect(sprite, (74, 150, 188), (x, 86, 9, 7), border_radius=3)
+        pygame.draw.polygon(sprite, (211, 56, 61), [(73, 96), (151, 97), (214, 93), (211, 97), (150, 101), (73, 100)])
+        # Small retracted landing wheels reinforce the conventional aircraft shape.
+        pygame.draw.line(sprite, (70, 82, 91), (111, 103), (107, 113), 3)
+        pygame.draw.line(sprite, (70, 82, 91), (190, 101), (193, 111), 3)
+        pygame.draw.circle(sprite, (40, 48, 56), (105, 115), 5)
+        pygame.draw.circle(sprite, (40, 48, 56), (195, 113), 5)
         rotated = pygame.transform.rotozoom(sprite, math.sin(self.elapsed*1.4)*2.2, 1.0)
         y = 320 + math.sin(self.elapsed*2.0)*16
         self.canvas.blit(rotated, rotated.get_rect(center=(round(self.plane_x), round(y))))
@@ -187,7 +182,6 @@ class SkyFlight:
     def reset(self) -> None:
         self.elapsed = 0
         self.plane_x = -130
-        self.propeller_angle = 0
         self.speed = 1.0
         self.paused = False
 
@@ -239,7 +233,6 @@ class SkyFlight:
                 self.plane_x += 150 * self.speed * dt
                 if self.plane_x > WIDTH + 160:
                     self.plane_x = -150
-                self.propeller_angle = (self.propeller_angle + 1100 * dt * self.speed) % 360
             self.draw_background(dt if not self.paused else 0)
             self.draw_airplane()
             self.draw_hud()

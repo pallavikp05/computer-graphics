@@ -62,6 +62,7 @@ class SkyFlight:
         self.speed = 1.0
         self.elapsed = 0.0
         self.plane_x = -130.0
+        self.propeller_angle = 0.0
         random.seed(18)
         self.stars = [(random.randrange(25, WIDTH-25), random.randrange(25, 390), random.choice((1, 1, 2))) for _ in range(72)]
         self.clouds = [Cloud(x, y, s, v, a) for x, y, s, v, a in (
@@ -143,7 +144,13 @@ class SkyFlight:
         pygame.draw.polygon(sprite, (217, 60, 61), [(80, 94), (167, 94), (225, 91), (218, 95), (164, 98), (82, 98)])
         pygame.draw.ellipse(sprite, (196, 211, 219), (114, 115, 58, 15))
         pygame.draw.ellipse(sprite, (112, 137, 151), (112, 119, 61, 8))
-        # Propeller intentionally omitted.
+        # Rotating propeller at nose.
+        cx, cy = 264, 90
+        a = math.radians(self.propeller_angle)
+        for extra in (0, math.pi):
+            ex, ey = math.cos(a+extra), math.sin(a+extra)
+            pygame.draw.line(sprite, (36, 50, 67), (cx-ex*25, cy-ey*25), (cx+ex*25, cy+ey*25), 4)
+        pygame.draw.circle(sprite, (220, 68, 57), (cx, cy), 6)
         rotated = pygame.transform.rotozoom(sprite, math.sin(self.elapsed*1.4)*2.2, 1.0)
         y = 320 + math.sin(self.elapsed*2.0)*16
         self.canvas.blit(rotated, rotated.get_rect(center=(round(self.plane_x), round(y))))
@@ -180,6 +187,7 @@ class SkyFlight:
     def reset(self) -> None:
         self.elapsed = 0
         self.plane_x = -130
+        self.propeller_angle = 0
         self.speed = 1.0
         self.paused = False
 
@@ -231,6 +239,7 @@ class SkyFlight:
                 self.plane_x += 150 * self.speed * dt
                 if self.plane_x > WIDTH + 160:
                     self.plane_x = -150
+                self.propeller_angle = (self.propeller_angle + 1100 * dt * self.speed) % 360
             self.draw_background(dt if not self.paused else 0)
             self.draw_airplane()
             self.draw_hud()

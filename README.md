@@ -1,13 +1,13 @@
 # SkyFlight
 
-**A 2D computer graphics animation built with Python and Pygame Community Edition (pygame-ce).** SkyFlight turns the synopsis into an interactive desktop experience: a hand-drawn passenger aircraft crosses a layered landscape while clouds drift and the scenery scrolls at different speeds.
+**A 2D computer graphics animation built with Python and Pygame Community Edition (pygame-ce).** SkyFlight turns the synopsis into an interactive desktop experience: a hand-drawn passenger aircraft crosses a layered landscape while its propeller spins, clouds drift, and the scenery scrolls at different speeds.
 
 > This is a visual learning model for 2D translation, rotation, parallax and frame-by-frame animation. It does not model aerodynamics.
 
 ## Features
 
 - Gradient sky, glowing sun, drifting clouds, distant mountain silhouettes and scrolling ground
-- Airplane assembled from polygons, ellipses, circles and lines; gentle bobbing flight
+- Airplane assembled from polygons, ellipses, circles and lines; gentle bobbing and a spinning propeller
 - Continuous wrap-around flight and multi-speed parallax
 - Clickable pause, reset and speed buttons; keyboard shortcuts
 - Resizable window with a consistent layout
@@ -54,7 +54,7 @@ skyflight/
 ## Graphics concepts demonstrated
 
 - **Translation:** airplane and clouds change position over time.
-- **Rotation:** the airplane gently banks as it flies.
+- **Rotation:** propeller blades rotate around the nose hub.
 - **Frame updates:** elapsed time and delta time keep movement smooth across frame rates.
 - **Parallax:** cloud, mountain and ground layers move at different rates.
 - **Compositing:** geometric primitives combine into a recognizable scene and aircraft.

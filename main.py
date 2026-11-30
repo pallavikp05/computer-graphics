@@ -69,7 +69,55 @@ class SkyFlight:
             (60, 98, .82, 15, 185), (350, 170, 1.12, 21, 210),
             (720, 82, .72, 13, 175), (900, 240, 1.0, 18, 195),
             (540, 300, .58, 11, 145))]
+        # Pre-render city layers once; the transparent gaps reveal the mountains
+        # as the route scrolls out of the city.
+        self.city_far_day = self.make_city_layer(foreground=False, night=False)
+        self.city_far_night = self.make_city_layer(foreground=False, night=True)
+        self.city_near_day = self.make_city_layer(foreground=True, night=False)
+        self.city_near_night = self.make_city_layer(foreground=True, night=True)
         self.buttons: dict[str, pygame.Rect] = {}
+
+    def make_city_layer(self, foreground: bool, night: bool) -> pygame.Surface:
+        """Build a reusable, transparent skyline strip with lit night windows."""
+        tile_width = 2200
+        base_y = 222 if foreground else 188
+        layer = pygame.Surface((tile_width, base_y + 2), pygame.SRCALPHA)
+        buildings = (
+            (18, 56, 88, "flat"), (82, 47, 120, "spire"), (139, 74, 98, "step"),
+            (221, 61, 146, "flat"), (291, 50, 104, "step"), (351, 88, 132, "flat"),
+            (449, 58, 91, "spire"), (517, 76, 154, "step"), (605, 62, 111, "flat"),
+            (678, 91, 126, "step"), (779, 53, 83, "flat"), (842, 70, 117, "spire"),
+        )
+        if not foreground:
+            buildings = tuple((x, max(36, w - 10), int(h * .67), roof) for x, w, h, roof in buildings)
+
+        if night:
+            palette = ((24, 42, 72), (29, 52, 84), (35, 59, 91), (21, 37, 67)) if foreground else ((42, 62, 91), (49, 72, 100), (38, 57, 84), (55, 76, 101))
+            window_day = (250, 202, 119)
+        else:
+            palette = ((35, 78, 111), (42, 91, 124), (49, 99, 131), (32, 70, 103)) if foreground else ((81, 128, 151), (93, 143, 163), (73, 120, 146), (102, 150, 169))
+            window_day = (157, 207, 220)
+
+        for index, (x, width, height, roof) in enumerate(buildings):
+            top = base_y - height
+            color = palette[index % len(palette)]
+            shadow = tuple(max(0, channel - 17) for channel in color)
+            pygame.draw.rect(layer, color, (x, top, width, height))
+            pygame.draw.polygon(layer, shadow, [(x+width-9, top+5), (x+width, top), (x+width, base_y), (x+width-9, base_y)])
+            pygame.draw.line(layer, tuple(min(255, channel+24) for channel in color), (x+3, top+3), (x+width-11, top+3), 2)
+
+            if roof == "step":
+                pygame.draw.rect(layer, shadow, (x+width//4, top-7, width//2, 7))
+            elif roof == "spire":
+                pygame.draw.line(layer, shadow, (x+width//2, top), (x+width//2, top-17), 3)
+                pygame.draw.circle(layer, (255, 201, 113) if night else (207, 232, 241), (x+width//2, top-18), 2)
+
+            for row, wy in enumerate(range(top+13, base_y-8, 17)):
+                for col, wx in enumerate(range(x+8, x+width-10, 13)):
+                    is_lit = (index*3 + row*2 + col) % 5 != 0
+                    if not night or is_lit:
+                        pygame.draw.rect(layer, window_day, (wx, wy, 5, 7), border_radius=1)
+        return layer
 
     def draw_background(self, dt: float) -> None:
         sky_top, sky_bottom = ((7, 17, 48), (59, 67, 112)) if self.night_mode else (SKY_TOP, SKY_BOTTOM)
@@ -95,34 +143,59 @@ class SkyFlight:
             cloud.update(dt, self.speed)
             cloud.draw(self.canvas, self.night_mode)
 
-        # Distant peaks and nearer foothills scroll at different rates.
-        far_offset = (self.elapsed * 8 * self.speed) % 520
-        near_offset = (self.elapsed * 20 * self.speed) % 430
-        for offset in (-520, 0, 520, 1040):
-            x = offset - far_offset
-            far_color = (50, 68, 108) if self.night_mode else (104, 158, 174)
-            snow_color = (151, 165, 198) if self.night_mode else (224, 238, 232)
-            second_peak = (59, 83, 119) if self.night_mode else (121, 177, 180)
-            pygame.draw.polygon(self.canvas, far_color, [(x-90, 490), (x+105, 285), (x+270, 490)])
-            pygame.draw.polygon(self.canvas, snow_color, [(x+64, 329), (x+105, 285), (x+146, 330), (x+120, 321), (x+105, 338), (x+91, 320)])
-            pygame.draw.polygon(self.canvas, second_peak, [(x+175, 490), (x+355, 338), (x+540, 490)])
-        for offset in (-430, 0, 430, 860, 1290):
-            x = offset - near_offset
-            hill_far = (36, 79, 83) if self.night_mode else (83, 151, 139)
-            hill_near = (43, 96, 82) if self.night_mode else (104, 168, 143)
-            pygame.draw.polygon(self.canvas, hill_far, [(x-60, 510), (x+130, 411), (x+285, 510)])
-            pygame.draw.polygon(self.canvas, hill_near, [(x+110, 510), (x+305, 430), (x+465, 510)])
+        # Mountain ridges form the distant route. Their slow drift creates depth.
+        far_offset = (self.elapsed * 9 * self.speed) % 560
+        far_color = (48, 68, 105) if self.night_mode else (119, 169, 190)
+        far_light = (74, 96, 132) if self.night_mode else (153, 194, 207)
+        for tile in range(-1, 4):
+            x = tile * 560 - far_offset
+            pygame.draw.polygon(self.canvas, far_color, [(x-80, 500), (x+96, 358), (x+218, 452), (x+351, 314), (x+535, 500)])
+            pygame.draw.polygon(self.canvas, far_light, [(x+22, 500), (x+96, 358), (x+168, 447), (x+119, 416), (x+96, 390), (x+75, 418)])
 
-        ground = (26, 72, 59) if self.night_mode else (60, 137, 91)
-        edge = (48, 107, 78) if self.night_mode else (119, 177, 112)
-        grass = (43, 95, 70) if self.night_mode else (76, 151, 99)
-        pygame.draw.rect(self.canvas, ground, (0, 502, WIDTH, HEIGHT-502))
-        pygame.draw.rect(self.canvas, edge, (0, 502, WIDTH, 8))
+        # Near foothills move faster than the mountains.
+        near_offset = (self.elapsed * 21 * self.speed) % 700
+        hill_far = (35, 80, 87) if self.night_mode else (78, 143, 133)
+        hill_near = (37, 99, 82) if self.night_mode else (99, 166, 132)
+        for tile in range(-1, 3):
+            x = tile * 700 - near_offset
+            pygame.draw.polygon(self.canvas, hill_far, [(x-120, 526), (x+118, 414), (x+318, 526)])
+            pygame.draw.polygon(self.canvas, hill_near, [(x+220, 526), (x+457, 448), (x+700, 526)])
+
+        # Ground and distant tree line bridge the city and the mountain route.
+        ground_y = 520
+        ground = (25, 68, 59) if self.night_mode else (57, 126, 91)
+        edge = (43, 96, 76) if self.night_mode else (103, 165, 111)
+        grass = (42, 91, 70) if self.night_mode else (76, 145, 93)
+        pygame.draw.rect(self.canvas, ground, (0, ground_y, WIDTH, HEIGHT-ground_y))
+        pygame.draw.rect(self.canvas, edge, (0, ground_y, WIDTH, 7))
+
+        forest_offset = (self.elapsed * 30 * self.speed) % 88
+        trunk = (48, 61, 56) if self.night_mode else (91, 83, 61)
+        leaves = ((34, 69, 70), (41, 83, 77), (48, 91, 82)) if self.night_mode else ((39, 102, 82), (48, 121, 88), (65, 136, 93))
+        for index, base_x in enumerate(range(-90, WIDTH+110, 88)):
+            x = round(base_x - forest_offset)
+            if x < 410:
+                continue
+            height = 20 + (index*17 % 17)
+            pygame.draw.rect(self.canvas, trunk, (x-2, ground_y-height+13, 5, height-10))
+            pygame.draw.circle(self.canvas, leaves[index % len(leaves)], (x, ground_y-height+7), 11 + height//5)
+
+        # City layers move at different speeds. The blank part of each strip
+        # lets the skyline give way to open foothills and mountains.
+        tile_width = 2200
+        far_city = self.city_far_night if self.night_mode else self.city_far_day
+        near_city = self.city_near_night if self.night_mode else self.city_near_day
+        far_city_offset = (self.elapsed * 13 * self.speed) % tile_width
+        near_city_offset = (self.elapsed * 27 * self.speed) % tile_width
+        for tile in (-tile_width, 0, tile_width):
+            self.canvas.blit(far_city, (round(tile-far_city_offset), ground_y-190))
+            self.canvas.blit(near_city, (round(tile-near_city_offset), ground_y-222))
+
         ground_offset = (self.elapsed * 105 * self.speed) % 90
         for x in range(-100, WIDTH + 100, 90):
             xx = x - ground_offset
-            pygame.draw.line(self.canvas, grass, (xx, 510), (xx-32, 568), 3)
-            pygame.draw.line(self.canvas, grass, (xx+18, 515), (xx+49, 561), 3)
+            pygame.draw.line(self.canvas, grass, (xx, ground_y+8), (xx-32, 568), 3)
+            pygame.draw.line(self.canvas, grass, (xx+18, ground_y+13), (xx+49, 561), 3)
 
     def draw_airplane(self) -> None:
         # Aircraft is drawn in local coordinates, then rotated as one sprite.

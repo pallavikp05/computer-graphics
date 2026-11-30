@@ -124,52 +124,28 @@ class SkyFlight:
             pygame.draw.line(self.canvas, grass, (xx+18, 515), (xx+49, 561), 3)
 
     def draw_airplane(self) -> None:
-        # Three-quarter front view: the nose leads upper-right while the wings
-        # spread across the frame, like a passenger jet flying toward the viewer.
-        sprite = pygame.Surface((360, 270), pygame.SRCALPHA)
-        # Far and near swept wings, with shaded panels and bright leading edges.
-        pygame.draw.polygon(sprite, (123, 143, 167), [(193, 105), (213, 96), (113, 32), (72, 27), (112, 78)])
-        pygame.draw.polygon(sprite, (221, 228, 234), [(193, 105), (112, 78), (80, 39), (111, 43), (202, 98)])
-        pygame.draw.polygon(sprite, (80, 102, 139), [(194, 125), (215, 119), (310, 169), (337, 206), (271, 187), (207, 149)])
-        pygame.draw.polygon(sprite, (180, 194, 211), [(205, 127), (270, 176), (320, 195), (305, 174), (218, 121)])
-        pygame.draw.line(sprite, (236, 240, 244), (86, 35), (177, 94), 3)
-        pygame.draw.line(sprite, (224, 231, 237), (218, 128), (318, 188), 3)
-        # Horizontal tailplanes and the red vertical tail at the rear.
-        pygame.draw.polygon(sprite, (124, 19, 38), [(88, 165), (29, 142), (43, 177), (106, 190)])
-        pygame.draw.polygon(sprite, (187, 29, 47), [(87, 163), (53, 211), (89, 221), (123, 177)])
-        pygame.draw.polygon(sprite, (218, 42, 57), [(94, 160), (73, 207), (111, 195), (140, 146)])
-        pygame.draw.polygon(sprite, (246, 99, 105), [(84, 202), (105, 190), (123, 173), (108, 201)])
-        # Twin turbofan nacelles. Each intake faces forward toward the viewer.
-        pygame.draw.ellipse(sprite, (112, 19, 35), (146, 67, 39, 36))
-        pygame.draw.ellipse(sprite, (213, 35, 52), (150, 66, 34, 31))
-        pygame.draw.ellipse(sprite, (175, 187, 199), (162, 65, 23, 31))
-        pygame.draw.ellipse(sprite, (24, 33, 48), (166, 68, 16, 25))
-        pygame.draw.ellipse(sprite, (93, 113, 144), (170, 73, 7, 14))
-        pygame.draw.ellipse(sprite, (105, 17, 34), (212, 153, 51, 45))
-        pygame.draw.ellipse(sprite, (204, 34, 51), (215, 151, 46, 39))
-        pygame.draw.ellipse(sprite, (181, 194, 207), (229, 149, 30, 40))
-        pygame.draw.ellipse(sprite, (22, 31, 47), (234, 153, 21, 31))
-        pygame.draw.ellipse(sprite, (83, 105, 139), (240, 159, 9, 17))
-        # Broad tapered fuselage, with a rounded nose and softly shaded underside.
-        pygame.draw.polygon(sprite, (236, 240, 241), [(55, 174), (76, 154), (112, 132), (154, 108), (199, 84), (239, 62), (274, 42), (302, 31), (325, 34), (340, 46), (338, 62), (324, 77), (298, 91), (266, 108), (229, 127), (188, 148), (145, 170), (109, 188), (82, 195), (63, 188)])
-        pygame.draw.polygon(sprite, (179, 193, 202), [(63, 183), (91, 183), (124, 167), (164, 146), (208, 124), (251, 103), (289, 84), (322, 68), (338, 57), (330, 73), (302, 91), (268, 111), (230, 132), (190, 153), (147, 176), (111, 193), (84, 201), (66, 194)])
-        pygame.draw.ellipse(sprite, (247, 248, 247), (303, 32, 37, 31))
-        # Cockpit glazing, a row of passenger windows, doors, and red livery.
-        pygame.draw.polygon(sprite, (18, 28, 43), [(294, 43), (308, 36), (326, 39), (337, 47), (331, 55), (310, 55)])
-        pygame.draw.line(sprite, (117, 185, 207), (306, 41), (328, 44), 2)
-        for x, wy in ((118, 131), (130, 124), (143, 117), (156, 110), (169, 104), (182, 97), (195, 90), (208, 84), (221, 77), (234, 70), (247, 64), (260, 58), (273, 53)):
-            pygame.draw.ellipse(sprite, (31, 65, 78), (x, wy, 6, 8))
-        pygame.draw.line(sprite, (132, 154, 164), (110, 132), (122, 160), 2)
-        pygame.draw.line(sprite, (132, 154, 164), (283, 48), (293, 75), 2)
-        pygame.draw.polygon(sprite, (188, 27, 45), [(108, 153), (151, 130), (196, 107), (241, 84), (282, 63), (313, 48), (321, 50), (296, 69), (257, 92), (214, 115), (171, 138), (130, 160)])
-        pygame.draw.polygon(sprite, (239, 76, 87), [(111, 151), (152, 129), (196, 106), (241, 84), (277, 65), (270, 72), (230, 96), (188, 119), (145, 143), (119, 157)])
-        # Fine wingtip lights and small gear-door details.
-        pygame.draw.circle(sprite, (237, 53, 49), (74, 28), 4)
-        pygame.draw.circle(sprite, (46, 91, 214), (335, 203), 4)
-        pygame.draw.line(sprite, (140, 153, 163), (156, 154), (174, 145), 2)
-        pygame.draw.line(sprite, (140, 153, 163), (179, 143), (194, 136), 2)
-        rotated = pygame.transform.rotozoom(sprite, math.sin(self.elapsed*1.4)*1.2, 1.0)
-        y = 320 + math.sin(self.elapsed*2.0)*10
+        # Aircraft is drawn in local coordinates, then rotated as one sprite.
+        sprite = pygame.Surface((300, 180), pygame.SRCALPHA)
+        # Tailplane and vertical stabilizer
+        pygame.draw.polygon(sprite, (200, 58, 63), [(54, 91), (17, 53), (68, 77), (91, 88)])
+        pygame.draw.polygon(sprite, (189, 44, 55), [(60, 87), (30, 45), (74, 74), (94, 88)])
+        # Main wings with a subtle shaded lower edge
+        pygame.draw.polygon(sprite, (27, 91, 155), [(124, 80), (83, 16), (119, 22), (190, 79), (204, 90)])
+        pygame.draw.polygon(sprite, (20, 72, 130), [(128, 91), (89, 151), (126, 143), (191, 96), (202, 88)])
+        # Fuselage, nose points right
+        pygame.draw.polygon(sprite, (244, 248, 246), [(28, 87), (76, 77), (167, 77), (232, 82), (262, 90), (232, 98), (162, 101), (75, 98), (32, 94)])
+        pygame.draw.polygon(sprite, (210, 224, 234), [(75, 96), (162, 98), (232, 95), (247, 91), (231, 99), (162, 104), (75, 101)])
+        # Cockpit and cabin windows
+        pygame.draw.polygon(sprite, (30, 99, 145), [(198, 80), (221, 82), (237, 88), (200, 88)])
+        for x in (146, 163, 180):
+            pygame.draw.rect(sprite, (80, 154, 190), (x, 83, 10, 7), border_radius=3)
+        # Red stripe and engine nacelles
+        pygame.draw.polygon(sprite, (217, 60, 61), [(80, 94), (167, 94), (225, 91), (218, 95), (164, 98), (82, 98)])
+        pygame.draw.ellipse(sprite, (196, 211, 219), (114, 115, 58, 15))
+        pygame.draw.ellipse(sprite, (112, 137, 151), (112, 119, 61, 8))
+        # Propeller intentionally omitted.
+        rotated = pygame.transform.rotozoom(sprite, math.sin(self.elapsed*1.4)*2.2, 1.0)
+        y = 320 + math.sin(self.elapsed*2.0)*16
         self.canvas.blit(rotated, rotated.get_rect(center=(round(self.plane_x), round(y))))
 
     def pill(self, text: str, center: tuple[int, int], active: bool = False) -> pygame.Rect:

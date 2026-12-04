@@ -1,71 +1,101 @@
 # SkyFlight
 
-**A 2D computer graphics animation built with Python and Pygame Community Edition (pygame-ce).** SkyFlight follows a hand-drawn airplane from a city skyline toward green foothills and mountains. The propeller spins, clouds drift, and the scenery scrolls at different speeds.
+**A 2D computer graphics animation written in C++ and OpenGL.** SkyFlight animates an airplane from a city skyline toward green foothills and mountains. OpenGL draws the whole scene from 2D primitives. FreeGLUT is used only to create the cross-platform window and provide keyboard, mouse, and timer events.
 
-> This is a visual learning model for 2D translation, rotation, parallax and frame-by-frame animation. It does not model aerodynamics.
+> SkyFlight is a visual learning project. It demonstrates 2D translation, rotation, parallax, and frame-by-frame updates; it does not simulate aerodynamics.
 
 ## Features
 
-- Gradient sky, glowing sun, drifting clouds, a scrolling city skyline, foothills and mountains
-- Airplane assembled from polygons, ellipses, circles and lines; gentle bobbing and a spinning propeller
+- Gradient sky, sun or moon, drifting clouds, city skyline, foothills, mountains, trees, and scrolling ground
+- Airplane assembled from OpenGL polygons, ellipses, circles, and lines
+- Smooth airplane movement, gentle bobbing, and rotating propeller
 - Continuous wrap-around flight and multi-speed parallax
-- Clickable pause, reset and speed buttons; keyboard shortcuts
-- Resizable window with a consistent layout
+- Clickable pause, reset, speed, and day/night controls
+- Keyboard controls and resizable window
 - Fullscreen mode with `F11`
-- Day/night scenery toggle with stars and a crescent moon (`N` or the on-screen control)
-- No downloaded art assets: every scene element is drawn with Pygame primitives
+- No downloaded artwork: the scene is drawn with OpenGL primitives
 
-## Run it
+## Tools and libraries
 
-Requires Python 3.10+ and pygame-ce 2.5.8+ (the package imports as `pygame`).
+- **C++17** stores the animation state and updates positions over time.
+- **OpenGL** draws the airplane and every background layer.
+- **FreeGLUT** provides the window, input events, and frame timer. It does not draw the scene.
+- **CMake** configures the build.
 
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python main.py
+## Requirements
+
+- Windows 10/11 or Linux
+- A C++17 compiler
+- CMake 3.16 or newer
+- OpenGL development headers and a compatible graphics driver
+- FreeGLUT development files
+
+### Windows setup with MSYS2
+
+Install MSYS2 and open its **UCRT64** terminal. Install the compiler, CMake, and FreeGLUT packages:
+
+```bash
+pacman -S --needed mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-freeglut
 ```
 
-On macOS/Linux, activate with `source .venv/bin/activate`, then run the same install and launch commands with `python`.
+In the UCRT64 terminal, go to the project folder and build:
+
+```bash
+cd /c/Users/Lenovo/Pallavi/cg
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build --config Release
+./build/SkyFlight.exe
+```
+
+### Linux setup (Debian/Ubuntu)
+
+Install the compiler and graphics development packages:
+
+```bash
+sudo apt update
+sudo apt install build-essential cmake freeglut3-dev libgl1-mesa-dev
+```
+
+Build and run from the project folder:
+
+```bash
+cmake -S . -B build
+cmake --build build -j
+./build/SkyFlight
+```
 
 ## Controls
 
 | Action | Control |
 | --- | --- |
 | Pause / resume | `Space` or the on-screen button |
-| Increase / decrease speed | `↑` / `↓` or on-screen `+` / `−` |
+| Increase / decrease speed | `Up` / `Down` or on-screen `+` / `-` |
 | Reset flight | `R` or the on-screen button |
+| Toggle day/night | `N` or the on-screen button |
 | Toggle fullscreen | `F11` |
-| Toggle day/night scene | `N` or the on-screen button |
 | Quit | `Esc` or close the window |
 
-Flight speed ranges from 0.2× to 3.0×. The window can be resized; the scene scales to fit.
+Flight speed ranges from 0.2x to 3.0x. The window can be resized while keeping the scene's proportions.
 
 ## Project structure
 
 ```text
-skyflight/
-├── main.py           # scene, airplane, controls and animation loop
-├── requirements.txt  # Pygame dependency
-├── README.md         # setup and usage
+cg/
+├── src/
+│   └── main.cpp       # OpenGL scene, airplane, controls, and animation loop
+├── CMakeLists.txt     # C++ and OpenGL build configuration
+├── README.md          # Setup and usage
 └── .gitignore
 ```
 
 ## Graphics concepts demonstrated
 
-- **Translation:** airplane and clouds change position over time.
-- **Rotation:** propeller blades rotate around the nose hub.
-- **Frame updates:** elapsed time and delta time keep movement smooth across frame rates.
-- **Parallax:** clouds, city, mountains, trees and ground move at different rates.
-- **Compositing:** geometric primitives combine into a recognizable scene and aircraft.
-- **Event-driven interaction:** keyboard and mouse events control the animation.
-
-## Requirements
-
-- Windows 10/11, macOS, or Linux
-- Python 3.10 or newer
-- pygame-ce 2.5.8 or newer
-- Any modern desktop computer (4 GB RAM recommended)
+- **Translation:** the airplane and clouds change position over time.
+- **Rotation:** the propeller rotates around the airplane's nose.
+- **Frame updates:** elapsed time keeps movement smooth across frame rates.
+- **Parallax:** clouds, city, mountains, trees, and ground move at different rates.
+- **Compositing:** simple OpenGL primitives combine into the airplane and landscape.
+- **Event-driven interaction:** FreeGLUT input events control the animation.
 
 ## License
 

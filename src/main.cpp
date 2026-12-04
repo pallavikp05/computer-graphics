@@ -192,12 +192,12 @@ void drawCloud(const Cloud& cloud) {
 
 void drawMountains() {
     const float offset = std::fmod(gElapsed * 9.0f * gSpeed, 560.0f);
-    const Color far = gNight ? rgb(48, 68, 105) : rgb(119, 169, 190);
+    const Color distantMountain = gNight ? rgb(48, 68, 105) : rgb(119, 169, 190);
     const Color snow = gNight ? rgb(74, 96, 132) : rgb(225, 239, 233);
     for (int tile = -1; tile <= 3; ++tile) {
         const float x = tile * 560.0f - offset;
         polygon({{x - 80, 500}, {x + 96, 358}, {x + 218, 452},
-                 {x + 351, 314}, {x + 535, 500}}, far);
+                 {x + 351, 314}, {x + 535, 500}}, distantMountain);
         polygon({{x + 22, 500}, {x + 96, 358}, {x + 168, 447},
                  {x + 119, 416}, {x + 96, 390}, {x + 75, 418}}, snow);
     }

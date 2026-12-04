@@ -69,7 +69,7 @@ cmake --build build -j
 | Action | Control |
 | --- | --- |
 | Pause / resume | `Space` or the on-screen button |
-| Increase / decrease speed | `Up` / `Down` or on-screen `+` / `-` |
+| Increase / decrease speed | `Up` / `Down`, `+` / `-`, or the on-screen buttons |
 | Reset flight | `R` or the on-screen button |
 | Toggle day/night | `N` or the on-screen button |
 | Toggle fullscreen | `F11` |

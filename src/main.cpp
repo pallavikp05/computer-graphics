@@ -243,7 +243,7 @@ void drawHillsAndGround() {
 }
 
 void drawCityLayer(float offset, bool foreground) {
-    const float baseline = foreground ? 520.0f : 330.0f;
+    const float baseline = foreground ? 520.0f : 470.0f;
     const std::array<Color, 4> dayFar{{rgb(81, 128, 151), rgb(93, 143, 163), rgb(73, 120, 146), rgb(102, 150, 169)}};
     const std::array<Color, 4> dayNear{{rgb(35, 78, 111), rgb(42, 91, 124), rgb(49, 99, 131), rgb(32, 70, 103)}};
     const std::array<Color, 4> nightFar{{rgb(42, 62, 91), rgb(49, 72, 100), rgb(38, 57, 84), rgb(55, 76, 101)}};
@@ -251,11 +251,11 @@ void drawCityLayer(float offset, bool foreground) {
     const auto& colors = gNight ? (foreground ? nightNear : nightFar)
                                 : (foreground ? dayNear : dayFar);
 
-    for (int tile : {-2200, 0, 2200}) {
+    for (int tile : {-1100, 0, 1100, 2200}) {
         for (std::size_t i = 0; i < kBuildings.size(); ++i) {
             const Building& building = kBuildings[i];
             const float width = foreground ? building.width : std::max(36.0f, building.width - 10.0f);
-            const float height = foreground ? building.height : building.height * 0.67f;
+            const float height = foreground ? building.height * 0.72f : building.height * 0.38f;
             const float x = tile + building.x - offset;
             const float top = baseline - height;
             const Color body = colors[i % colors.size()];
@@ -292,15 +292,15 @@ void drawCityLayer(float offset, bool foreground) {
 void drawBackground() {
     drawSky();
     for (const Cloud& cloud : gClouds) drawCloud(cloud);
+    drawCityLayer(std::fmod(gElapsed * 13.0f * gSpeed, 1100.0f), false);
     drawMountains();
     drawHillsAndGround();
-    drawCityLayer(std::fmod(gElapsed * 13.0f * gSpeed, 2200.0f), false);
-    drawCityLayer(std::fmod(gElapsed * 27.0f * gSpeed, 2200.0f), true);
+    drawCityLayer(std::fmod(gElapsed * 27.0f * gSpeed, 1100.0f), true);
 }
 
 void drawAirplane() {
     glPushMatrix();
-    const float y = 320.0f + std::sin(gElapsed * 2.0f) * 16.0f;
+    const float y = 270.0f + std::sin(gElapsed * 2.0f) * 12.0f;
     glTranslatef(gPlaneX, y, 0.0f);
     glRotatef(std::sin(gElapsed * 1.4f) * 2.2f, 0, 0, 1);
 
@@ -400,6 +400,8 @@ void keyboard(unsigned char key, int, int) {
     switch (key) {
         case 27: std::exit(0); // Esc
         case ' ': gPaused = !gPaused; break;
+        case '+': case '=': gSpeed = std::min(3.0f, gSpeed + 0.2f); break;
+        case '-': case '_': gSpeed = std::max(0.2f, gSpeed - 0.2f); break;
         case 'n': case 'N': gNight = !gNight; break;
         case 'r': case 'R': resetFlight(); break;
         default: break;
@@ -419,18 +421,30 @@ void specialKey(int key, int, int) {
 }
 
 void mouse(int buttonId, int state, int x, int y) {
-    if (buttonId != GLUT_LEFT_BUTTON || state != GLUT_DOWN || gWindowScale <= 0) return;
-    const float topMargin = gWindowHeight - (gViewportY + gViewportHeight);
-    const float logicalX = (x - gViewportX) / gWindowScale;
-    const float logicalY = (y - topMargin) / gWindowScale;
+    if (buttonId != GLUT_LEFT_BUTTON || state != GLUT_DOWN) return;
+    const float windowWidth = static_cast<float>(std::max(glutGet(GLUT_WINDOW_WIDTH), 1));
+    const float windowHeight = static_cast<float>(std::max(glutGet(GLUT_WINDOW_HEIGHT), 1));
+    const float scale = std::min(windowWidth / kWidth, windowHeight / kHeight);
+    if (scale <= 0) return;
+    const float viewportWidth = kWidth * scale;
+    const float viewportHeight = kHeight * scale;
+    const float leftMargin = (windowWidth - viewportWidth) / 2.0f;
+    const float topMargin = (windowHeight - viewportHeight) / 2.0f;
+    const float logicalX = (x - leftMargin) / scale;
+    const float logicalY = (y - topMargin) / scale;
     const float center = kWidth / 2.0f;
-    const float controlY = kHeight - 68;
-    if (logicalY < controlY - 5 || logicalY > controlY + 43) return;
-    if (logicalX >= center - 305 && logicalX <= center - 185) gPaused = !gPaused;
-    else if (logicalX >= center - 168 && logicalX <= center - 110) gSpeed = std::max(0.2f, gSpeed - 0.2f);
-    else if (logicalX >= center - 95 && logicalX <= center - 37) gSpeed = std::min(3.0f, gSpeed + 0.2f);
-    else if (logicalX >= center + 5 && logicalX <= center + 125) resetFlight();
-    else if (logicalX >= center + 155 && logicalX <= center + 290) gNight = !gNight;
+    const float controlY = kHeight - 68.0f;
+    const auto hit = [logicalX, logicalY](float left, float top, float width) {
+        constexpr float paddingX = 12.0f;
+        constexpr float paddingY = 18.0f;
+        return logicalX >= left - paddingX && logicalX <= left + width + paddingX &&
+               logicalY >= top - paddingY && logicalY <= top + 38.0f + paddingY;
+    };
+    if (hit(center - 305, controlY, 120)) gPaused = !gPaused;
+    else if (hit(center - 168, controlY, 58)) gSpeed = std::max(0.2f, gSpeed - 0.2f);
+    else if (hit(center - 95, controlY, 58)) gSpeed = std::min(3.0f, gSpeed + 0.2f);
+    else if (hit(center + 5, controlY, 120)) resetFlight();
+    else if (hit(center + 155, controlY, 135)) gNight = !gNight;
     glutPostRedisplay();
 }
 
